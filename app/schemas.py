@@ -103,3 +103,17 @@ class TicketResponse(BaseModel):
 class TicketStatusUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     status: Literal["open", "in_progress", "resolved"]
+
+
+class ChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    text: str = Field(min_length=1, max_length=2000)
+
+
+class AgentRequest(QuestionRequest):
+    history: list[ChatMessage] = Field(default_factory=list, max_length=12)
+
+
+class AgentResponse(ChatResponse):
+    ticket_draft: TicketResponse | None = None
+    tickets: list[TicketResponse] = Field(default_factory=list)

@@ -174,6 +174,7 @@ The existing PDFs are included, so this authoring step is not needed to run the 
 | GET | `/api/documents/{id}/chunks/{chunk_id}` | Passage text and highlighting offsets |
 | POST | `/api/retrieve` | Search passages |
 | POST | `/api/chat` | Answer with citations |
+| POST | `/api/support/chat` | Gemini tool selection for RAG and tickets |
 | POST | `/api/auth/register`, `/api/auth/login` | Create a normal account / sign in |
 | GET | `/api/auth/me` | Current user and role |
 | POST | `/api/auth/logout` | Clear authentication cookies |
@@ -220,7 +221,7 @@ existing vectors. Stop the app before backing up `data/uploads`,
 `data/app.sqlite3`, and `data/qdrant` together.
 
 Planned work includes measured retrieval improvements and
-agentic support workflows. The ticket API already supports customer-owned drafts, confirmation, tracking and administrator status updates; conversational tool calling is planned.
+measured retrieval quality and production hardening. The new agentic support endpoint can prepare customer-owned ticket drafts, ask for missing details and track submitted tickets. The separate ticket API confirms drafts and permits administrator status updates.
 
 ## Relational database
 

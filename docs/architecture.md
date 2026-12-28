@@ -131,7 +131,7 @@ existing documents need re-ingestion when those settings change.
 
 I previously used the Gemini API in IntelliResume, my AI-powered resume analyzer.
 Reusing that experience let me focus on learning and implementing the RAG pipeline.
-This application makes one request to one configured model. Hosted generation
+A policy answer uses the configured primary model, with one fallback on eligible provider errors. Hosted generation
 introduces network dependence, provider quotas, and occasional availability errors.
 
 ### Why a fictional broadband company
@@ -142,7 +142,7 @@ The company and policies are fictional. The implemented app answers policy quest
 and provides source links; it cannot access customer accounts or live outages.
 
 My longer-term goal is to add agentic AI features for customer-authorized support
-ticket creation and ticket tracking. Those ticket features are planned, not implemented.
+ticket creation and ticket tracking. Ticket persistence and the Gemini tool-selection workflow are now implemented.
 
 ## Relational database
 
@@ -162,3 +162,34 @@ so retrying confirmation cannot create a duplicate ticket. Owners can read
 their own submitted tickets, and administrators can list and update submitted
 tickets. The user ID comes from authentication, never from the request body.
 Ticket storage is local to this fictional provider.
+
+## Agentic support workflow
+
+`POST /api/support/chat` uses Gemini function calling to choose one allowlisted
+tool. The original `POST /api/chat` still provides plain document-grounded RAG.
+The agent sends the current question and a bounded recent history; the policy
+tool calls the existing RAG service, while ticket tools prepare a draft, list
+submitted tickets, look up an exact ticket ID, or ask for missing details.
+
+The SDK's automatic function execution is disabled. The backend validates tool
+arguments with Pydantic and takes the user ID from the authenticated session.
+Gemini has no ticket confirmation or ticket-status modification tool. Confirmation
+is a separate authenticated API action, and ticket lookup never exposes another
+customer's records. No live broadband system is connected.
+
+```mermaid
+flowchart TD
+  User[Customer message] --> API[FastAPI support route]
+  API --> Agent[Gemini tool selection]
+  Agent -->|Policy question| RAG[Existing RAG service]
+  RAG --> Citations[Answer with citations]
+  Agent -->|Ticket request| Draft[Prepare ticket draft]
+  Draft --> Confirm[Customer confirms]
+  Confirm --> DB[SQLAlchemy ticket record]
+  Agent -->|Track or list| DB
+  Agent -->|Missing details| Followup[Ask customer]
+```
+
+A policy question through the agent generally uses two Gemini calls (routing and
+grounded answer generation), and may use fallbacks on provider errors. The
+original RAG endpoint remains available when tool selection is not required.

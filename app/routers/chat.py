@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, Request
 
-from app.schemas import ChatResponse, QuestionRequest, RetrievalResponse
+from app.schemas import AgentRequest, AgentResponse, ChatResponse, QuestionRequest, RetrievalResponse
 from app.routers.dependencies import get_current_user, require_admin
 
 router = APIRouter(prefix="/api", tags=["Chat"])
@@ -14,3 +14,7 @@ def retrieve(body: QuestionRequest, request: Request):
 @router.post("/chat", response_model=ChatResponse, dependencies=[Depends(get_current_user)])
 def chat(body: QuestionRequest, request: Request):
     return request.app.state.rag.chat(body.question)
+
+@router.post("/support/chat", response_model=AgentResponse)
+def support_chat(body: AgentRequest, request: Request, user=Depends(get_current_user)):
+    return request.app.state.agent.chat(body, user["user_id"])

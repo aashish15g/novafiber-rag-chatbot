@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     chunk_overlap_tokens: int = Field(default=60, ge=0)
     retrieval_top_k: int = Field(default=5, ge=1, le=20)
     max_upload_mb: int = Field(default=10, ge=1, le=100)
+    agent_history_messages: int = Field(default=8, ge=0, le=12)
 
     @model_validator(mode="after")
     def validate_paths_and_overlap(self):

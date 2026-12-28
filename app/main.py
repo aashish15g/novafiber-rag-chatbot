@@ -11,6 +11,7 @@ from app.config import ROOT, Settings
 from app.services.embeddings import EmbeddingService
 from app.services.generation import GenerationError, GenerationService
 from app.services.rag import RagService
+from app.services.agent import AgentService
 from app.db.users import UserRepository
 from app.db.tickets import TicketRepository
 from app.db.database import Database
@@ -38,6 +39,7 @@ def create_app(settings=None, embeddings=None, generator=None):
                                            settings.gemini_fallback_model, timeout_seconds=settings.gemini_timeout_seconds,
                                            max_output_tokens=settings.max_output_tokens, temperature=settings.temperature))
         app.state.rag = rag
+        app.state.agent = AgentService(rag, app.state.tickets, settings)
         # Load in the background so the UI can show its loading state.
         loader = threading.Thread(target=rag.load, daemon=True)
         loader.start()

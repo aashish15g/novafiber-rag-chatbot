@@ -54,13 +54,17 @@ class GenerationService:
                 f"Primary model {self.model} failed and fallback also failed. {exc}",
                 exc.status_code) from exc
 
-    def _generate(self, question, passages, model):
-        """Generate a policy answer and validate its citation IDs."""
+    def get_client(self):
         if not self.api_key:
             raise GenerationError("Add GEMINI_API_KEY to .env and restart. Retrieval works without it.", 503)
         if self.client is None:
             self.client = genai.Client(api_key=self.api_key, http_options=types.HttpOptions(
                 timeout=self.timeout_seconds * 1000, retry_options=types.HttpRetryOptions(attempts=1)))
+        return self.client
+
+    def _generate(self, question, passages, model):
+        """Generate a policy answer and validate its citation IDs."""
+        self.get_client()
         context = [{"source_id": p["source_id"], "text": p["text"]} for p in passages]
         started = perf_counter()
         logging.info("Gemini request started: model=%s, passages=%d, context_chars=%d",
