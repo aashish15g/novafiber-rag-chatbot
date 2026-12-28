@@ -6,12 +6,13 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.routers import auth, chat, documents, health, pages
+from app.routers import auth, chat, documents, health, pages, tickets
 from app.config import ROOT, Settings
 from app.services.embeddings import EmbeddingService
 from app.services.generation import GenerationError, GenerationService
 from app.services.rag import RagService
 from app.db.users import UserRepository
+from app.db.tickets import TicketRepository
 from app.db.database import Database
 
 logging.basicConfig(level=logging.INFO)
@@ -28,6 +29,7 @@ def create_app(settings=None, embeddings=None, generator=None):
         database = Database(settings.database_url)
         app.state.database = database
         app.state.users = UserRepository(database)
+        app.state.tickets = TicketRepository(database)
         rag = RagService(
             settings, database,
             embeddings or EmbeddingService(settings.embedding_model, settings.embedding_device, settings.data_dir / "models",
@@ -49,7 +51,7 @@ def create_app(settings=None, embeddings=None, generator=None):
                 database.close()
 
     app = FastAPI(title="NovaFiber Support", lifespan=lifespan)
-    for router in [auth.router, documents.router, chat.router, health.router, pages.router]:
+    for router in [auth.router, documents.router, chat.router, health.router, pages.router, tickets.router]:
         app.include_router(router)
     app.mount("/static", StaticFiles(directory=ROOT / "frontend"), name="static")
 

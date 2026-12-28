@@ -177,6 +177,11 @@ The existing PDFs are included, so this authoring step is not needed to run the 
 | POST | `/api/auth/register`, `/api/auth/login` | Create a normal account / sign in |
 | GET | `/api/auth/me` | Current user and role |
 | POST | `/api/auth/logout` | Clear authentication cookies |
+| GET | `/api/tickets`, `/api/tickets/{id}` | List/read your submitted tickets |
+| POST | `/api/tickets/drafts`, `/api/tickets/{id}/confirm` | Prepare/confirm a ticket |
+| DELETE | `/api/tickets/{id}/draft` | Cancel an unsubmitted draft |
+| GET | `/api/tickets/admin` | Admin: list submitted tickets |
+| PATCH | `/api/tickets/{id}/status` | Admin: change ticket status |
 
 Retrieval and chat accept `{"question": "How can I troubleshoot slow Wi-Fi?"}`.
 Uploads use multipart field `file`.
@@ -215,8 +220,7 @@ existing vectors. Stop the app before backing up `data/uploads`,
 `data/app.sqlite3`, and `data/qdrant` together.
 
 Planned work includes measured retrieval improvements and
-customer-authorized support ticket creation and tracking. These features are not
-implemented yet.
+agentic support workflows. The ticket API already supports customer-owned drafts, confirmation, tracking and administrator status updates; conversational tool calling is planned.
 
 ## Relational database
 

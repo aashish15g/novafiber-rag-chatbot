@@ -152,3 +152,13 @@ users remain readable. The default URL still points to `data/app.sqlite3`.
 Use `DATABASE_URL` for another database; PostgreSQL will need a driver (e.g.
 `psycopg[binary]`) and a separate data migration. Changing the URL does not migrate
 existing data. Back up the database and Qdrant/uploads together before upgrading.
+
+## Ticket persistence and permissions
+
+The `Ticket` SQLAlchemy model belongs to a registered user. The ticket starts
+as a draft, which is not visible in the submitted ticket list. Only the signed-in
+owner can confirm or cancel a draft; confirmation updates that same row to open,
+so retrying confirmation cannot create a duplicate ticket. Owners can read
+their own submitted tickets, and administrators can list and update submitted
+tickets. The user ID comes from authentication, never from the request body.
+Ticket storage is local to this fictional provider.
