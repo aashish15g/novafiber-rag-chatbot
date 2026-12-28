@@ -2,31 +2,14 @@ from secrets import token_urlsafe
 from sqlite3 import IntegrityError
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from app.schemas import LoginRequest, RegisterRequest, UserResponse
 
-from app.api.dependencies import check_origin, get_current_user
+from app.routers.dependencies import check_origin, get_current_user
 from app.services.auth import (
     ACCESS_COOKIE, CSRF_COOKIE, create_access_token, hash_password, verify_password)
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"],
                    dependencies=[Depends(check_origin)])
-
-
-class LoginRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    email: EmailStr
-    password: str = Field(min_length=1, max_length=128)
-
-
-class RegisterRequest(LoginRequest):
-    password: str = Field(min_length=8, max_length=128)
-
-
-class UserResponse(BaseModel):
-    user_id: str
-    email: str
-    role: str
-    created_at: str
 
 
 @router.post("/register", response_model=UserResponse, status_code=201)

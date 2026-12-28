@@ -10,6 +10,7 @@ from app.services.embeddings import EmbeddingService
 if __name__ == "__main__":
     settings = Settings()
     embeddings = EmbeddingService(
-        settings.embedding_model, settings.embedding_device, settings.data_dir / "models")
+        settings.embedding_model, settings.embedding_device, settings.data_dir / "models",
+        settings.embedding_dimension, settings.embedding_batch_size)
     embeddings.load()
     print(f"Loaded {embeddings.name} on {embeddings.device}.")

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Request
 
 from app.schemas import ChatResponse, QuestionRequest, RetrievalResponse
-from app.api.dependencies import get_current_user, require_admin
+from app.routers.dependencies import get_current_user, require_admin
 
 router = APIRouter(prefix="/api", tags=["Chat"])
 

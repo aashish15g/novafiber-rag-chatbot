@@ -13,9 +13,14 @@ class Settings(BaseSettings):
     qdrant_collection: str = "customer_policies_qwen3_1024_v1"
     embedding_model: str = "Qwen/Qwen3-Embedding-0.6B"
     embedding_device: str = "cpu"
+    embedding_dimension: int = Field(default=1024, ge=1)
+    embedding_batch_size: int = Field(default=8, ge=1, le=128)
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.8-flash"
     gemini_fallback_model: str = "gemini-3.5-flash-lite"
+    gemini_timeout_seconds: int = Field(default=60, ge=1, le=300)
+    max_output_tokens: int = Field(default=2048, ge=1)
+    temperature: float | None = Field(default=None, ge=0, le=2)
     jwt_secret: str = ""
     access_token_expire_minutes: int = Field(default=30, ge=1, le=1440)
     cookie_secure: bool = False

@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 from typing import Any
 
 
@@ -60,3 +60,20 @@ class Document(BaseModel):
 class UploadResponse(BaseModel):
     document: Document
     duplicate: bool
+
+
+class LoginRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=128)
+
+
+class RegisterRequest(LoginRequest):
+    password: str = Field(min_length=8, max_length=128)
+
+
+class UserResponse(BaseModel):
+    user_id: str
+    email: str
+    role: str
+    created_at: str

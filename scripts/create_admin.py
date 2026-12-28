@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from pydantic import EmailStr, TypeAdapter
 from app.config import Settings
-from app.repositories.users import UserRepository
+from app.db.users import UserRepository
 from app.services.auth import hash_password
 
 

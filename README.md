@@ -142,10 +142,10 @@ app/
   main.py                App setup and lifecycle
   config.py              Settings and environment variables
   schemas.py             API request/response models
-  api/                   Document, chat, health, and page routers
-  services/              Extraction, chunking, embeddings, vector storage,
+  routers/                   Document, chat, health, and page routers
+  services/              Extraction, chunking, embeddings, retrieval,
                          metadata lookup, generation, and RAG coordination
-  repositories/          SQLite documents, users, and shared connections
+  db/          SQLite documents, users, and shared connections
 frontend/                HTML, CSS, and JavaScript
 knowledge_base/          Fictional policies, PDFs, registry, and sample questions
 scripts/                 Corpus upload, model download, and PDF authoring

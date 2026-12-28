@@ -12,16 +12,16 @@ The application has three straightforward layers:
 background thread so the frontend can show a loading state. Configuration comes
 from `.env` through `config.py`.
 
-`api/documents.py` reads an upload asynchronously, checks its size, and runs
+`routers/documents.py` reads an upload asynchronously, checks its size, and runs
 blocking ingestion in a thread pool. The service saves the original, extracts
 pages, creates overlapping token windows, embeds them, and stores Qdrant points.
 SQLite records the document's name, status, and metadata.
 
-`api/chat.py` calls retrieval and generation. Qwen embeds the question; Qdrant
+`routers/chat.py` calls retrieval and generation. Qwen embeds the question; Qdrant
 returns passages; Gemini receives those passages and returns an answer with
 source IDs. The service returns the cited passages to the browser.
 
-`api/documents.py` also serves originals and passage details. The source reader
+`routers/documents.py` also serves originals and passage details. The source reader
 uses page character offsets to highlight evidence. A small text-match check
 prevents showing an unrelated highlight.
 
@@ -66,16 +66,16 @@ these boundaries before describing future features in an interview.
 
 ## Authentication and roles
 
-`repositories/users.py` stores users in the existing SQLite database. Passwords
+`db/users.py` stores users in the existing SQLite database. Passwords
 are hashed with Argon2. `services/auth.py` contains four functions: hash a password,
 verify a password, create an access token, and verify an access token.
 
-`api/auth.py` handles registration, login, current-user lookup, and logout.
+`routers/auth.py` handles registration, login, current-user lookup, and logout.
 Registration always assigns the `user` role; `scripts/create_admin.py` creates
 administrators locally. Login puts a 30-minute JWT in an HttpOnly cookie, so
 same-origin citation tabs can authenticate without putting tokens in URLs.
 
-`api/dependencies.py` verifies the JWT and reads the current role from SQLite.
+`routers/dependencies.py` verifies the JWT and reads the current role from SQLite.
 Admins manage documents and use the retrieval inspector; both roles can chat and
 read sources. Cookie-authenticated writes require a CSRF header matching the
 signed token. Cross-origin writes are rejected. Frontend buttons reflect the role,
@@ -115,8 +115,7 @@ the local service uses one lock and basic failure cleanup to keep the workflow s
 ### Modular RAG pipeline
 
 I separated extraction, chunking, embeddings, vector storage, and generation into
-small modules. Retrieval and workflow coordination live in `rag.py`, rather than
-adding another forwarding layer. This makes individual stages easier to debug,
+small modules. Retrieval lives in `services/retrieval.py`; `rag.py` coordinates the workflow. This makes individual stages easier to debug,
 test, maintain, and change without rewriting the pipeline.
 
 ### Centralized configuration

@@ -6,7 +6,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.schemas import Document, UploadResponse
 from app.services.extraction import DocumentError
-from app.api.dependencies import get_current_user, require_admin
+from app.routers.dependencies import get_current_user, require_admin
 
 router = APIRouter(prefix="/api/documents", tags=["Documents"])
 

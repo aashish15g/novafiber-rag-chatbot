@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from app.repositories.database import connect
+from app.db.database import connect
 
 
 class UserRepository:

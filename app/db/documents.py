@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from app.repositories.database import connect
+from app.db.database import connect
 
 
 class DocumentRepository:

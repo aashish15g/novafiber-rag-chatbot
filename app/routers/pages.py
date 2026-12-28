@@ -4,7 +4,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
 
-from app.api.dependencies import get_current_user, require_admin
+from app.routers.dependencies import get_current_user, require_admin
 from app.config import ROOT
 
 router = APIRouter(include_in_schema=False)
