@@ -57,8 +57,7 @@ tracks the document record and the original file stays in local storage.
   that are not in the retrieved passages. Source cards also work without inline labels.
 - Frontend helpers share API calls, source cards, and the NovaFiber shell.
 
-The tests check basic request and authorization behavior with isolated storage and model
-substitutes. They avoid live network calls and failure-injection machinery.
+Tests exercise API behavior, authentication, legacy SQLite compatibility, ticket permissions, and tool selection using temporary storage and mock models. They do not call live Gemini or measure production retrieval quality.
 
 This is a single-process local MVP. It has no queues,
 backoff logic or startup reconciliation. Explain
@@ -193,3 +192,10 @@ flowchart TD
 A policy question through the agent generally uses two Gemini calls (routing and
 grounded answer generation), and may use fallbacks on provider errors. The
 original RAG endpoint remains available when tool selection is not required.
+
+The browser uses the support endpoint with recent in-memory conversation history.
+It shows ticket draft confirmation controls, submitted ticket cards, a customer
+tracking page and a separate administrator status workspace. Confirming a draft
+does not require another Gemini call. A page reload clears recent conversation
+history; submitted tickets remain in the database. Unsubmitted drafts are not
+automatically expired in this MVP.

@@ -40,3 +40,13 @@ def admin(request: Request):
 @router.get("/sources/{document_id}/{chunk_id}")
 def source_reader(document_id: UUID, chunk_id: UUID, request: Request):
     return protected_page(request, "source.html")
+
+
+@router.get("/tickets")
+def customer_tickets(request: Request):
+    return protected_page(request, "tickets.html")
+
+
+@router.get("/admin/tickets")
+def admin_tickets(request: Request):
+    return protected_page(request, "tickets.html", admin=True)

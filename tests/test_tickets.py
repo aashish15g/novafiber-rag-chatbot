@@ -65,3 +65,15 @@ def test_ticket_requests_validate_auth_csrf_and_payload(anonymous_client):
                                                    "user_id": "other"}).status_code == 422
     client.headers.pop("X-CSRF-Token")
     assert client.post("/api/tickets/drafts", json={"subject": "Router", "description": "No internet"}).status_code == 403
+
+
+def test_tracking_pages_are_protected(client):
+    assert client.get("/tickets").status_code == 200
+    assert client.get("/admin/tickets").status_code == 200
+    assert "ticket-list" in client.get("/tickets").text
+    assert client.get("/static/js/tickets.js").status_code == 200
+    create_customer(client, "ordinary@example.com")
+    assert client.get("/tickets").status_code == 200
+    assert client.get("/admin/tickets").status_code == 403
+    assert client.post("/api/auth/logout").status_code == 204
+    assert client.get("/tickets", follow_redirects=False).status_code == 303

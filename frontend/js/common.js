@@ -70,7 +70,7 @@ export function icon(name) {
   return node;
 }
 
-export function mountShell({admin = false, authPage = false} = {}) {
+export function mountShell({admin = false, authPage = false, tickets = false} = {}) {
   const header = element('header', 'site-header');
   const inner = element('div', 'container header-inner');
   const brand = element('a', 'brand');
@@ -84,8 +84,11 @@ export function mountShell({admin = false, authPage = false} = {}) {
   const nav = element('nav', 'header-nav');
   nav.setAttribute('aria-label', 'Primary navigation');
   const links = admin
-    ? [['Customer view', '/', ''], ['Workspace', '/admin', 'active']]
-    : [['Support center', '/', 'active'], ['Help topics', '/#support-topics', 'topics-link']];
+    ? [['Customer view', '/', ''], ['Workspace', '/admin', tickets ? '' : 'active'],
+       ['Support tickets', '/admin/tickets', tickets ? 'active' : '']]
+    : [['Support center', '/', tickets ? '' : 'active'],
+       ...(!authPage ? [['My tickets', '/tickets', tickets ? 'active' : '']] : []),
+       ['Help topics', '/#support-topics', 'topics-link']];
   links.forEach(([label, href, className]) => {
     const link = element('a', className, label);
     link.href = href;

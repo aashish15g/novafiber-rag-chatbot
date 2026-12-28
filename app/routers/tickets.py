@@ -5,7 +5,12 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from app.routers.dependencies import get_current_user, require_admin
 from app.schemas import TicketDraftRequest, TicketResponse, TicketStatusUpdate
 
-router = APIRouter(prefix="/api/tickets", tags=["Tickets"])
+def private_response(response: Response):
+    response.headers["Cache-Control"] = "private, no-store"
+
+
+router = APIRouter(prefix="/api/tickets", tags=["Tickets"],
+                   dependencies=[Depends(private_response)])
 
 
 def require_ticket(ticket):

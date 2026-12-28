@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b3b">
+  <title>NovaFiber · Support tickets</title>
+  <link rel="icon" href="/static/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script type="module" src="/static/js/tickets.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <div id="site-header"></div>
+  <main id="main-content" class="container workspace tickets-page">
+    <header class="workspace-heading">
+      <div>
+        <p class="eyebrow">NOVAFIBER SUPPORT</p>
+        <h1 id="tickets-title">My support tickets</h1>
+        <p id="tickets-description">Follow the progress of your submitted support requests.</p>
+      </div>
+      <a id="new-ticket" class="primary" href="/">Ask Nova to open a ticket</a>
+    </header>
+    <div class="ticket-toolbar">
+      <p id="ticket-count" aria-live="polite"></p>
+      <button id="refresh-tickets" class="secondary" type="button">Refresh</button>
+    </div>
+    <p id="ticket-notice" class="notice" role="status">Loading tickets…</p>
+    <section id="ticket-list" class="ticket-list" aria-label="Support tickets"></section>
+  </main>
+  <div id="site-footer"></div>
+</body>
+</html>
