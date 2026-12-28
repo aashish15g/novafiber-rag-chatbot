@@ -28,11 +28,14 @@ without brackets. Return JSON with answer and source_ids. Do not invent facts or
 
 
 class GenerationService:
-    def __init__(self, api_key, model, fallback_model=None):
+    def __init__(self, api_key, model, fallback_model=None, *, timeout_seconds=60, max_output_tokens=2048, temperature=None):
         self.api_key = api_key
         self.model = model
         self.fallback_model = fallback_model
         self.client = None
+        self.timeout_seconds = timeout_seconds
+        self.max_output_tokens = max_output_tokens
+        self.temperature = temperature
 
     def generate(self, question, passages):
         """Try the fallback once when the primary is busy, rate limited, or times out."""
@@ -51,13 +54,17 @@ class GenerationService:
                 f"Primary model {self.model} failed and fallback also failed. {exc}",
                 exc.status_code) from exc
 
-    def _generate(self, question, passages, model):
-        """Generate a policy answer and validate its citation IDs."""
+    def get_client(self):
         if not self.api_key:
             raise GenerationError("Add GEMINI_API_KEY to .env and restart. Retrieval works without it.", 503)
         if self.client is None:
             self.client = genai.Client(api_key=self.api_key, http_options=types.HttpOptions(
-                timeout=60000, retry_options=types.HttpRetryOptions(attempts=1)))
+                timeout=self.timeout_seconds * 1000, retry_options=types.HttpRetryOptions(attempts=1)))
+        return self.client
+
+    def _generate(self, question, passages, model):
+        """Generate a policy answer and validate its citation IDs."""
+        self.get_client()
         context = [{"source_id": p["source_id"], "text": p["text"]} for p in passages]
         started = perf_counter()
         logging.info("Gemini request started: model=%s, passages=%d, context_chars=%d",
@@ -68,7 +75,7 @@ class GenerationService:
                 contents=json.dumps({"question": question, "passages": context}),
                 config=types.GenerateContentConfig(
                     system_instruction=INSTRUCTIONS,
-                    max_output_tokens=2048, response_mime_type="application/json",
+                    max_output_tokens=self.max_output_tokens, temperature=self.temperature, response_mime_type="application/json",
                     response_schema=GeneratedAnswer,
                     automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True)))
             result = GeneratedAnswer.model_validate_json(response.text or "")
@@ -80,7 +87,7 @@ class GenerationService:
             code = getattr(exc, "code", None)
             if isinstance(exc, TimeoutException):
                 status, reason = 504, "CLIENT_TIMEOUT"
-                message = "Request timed out: no response from Gemini within the 60-second request timeout."
+                message = f"Request timed out: no response from Gemini within the {self.timeout_seconds}-second request timeout."
             elif code == 504:
                 status, reason = 504, "GATEWAY_TIMEOUT"
                 message = "Gemini timed out: Google returned HTTP 504 before an answer was ready. This is a provider deadline failure."

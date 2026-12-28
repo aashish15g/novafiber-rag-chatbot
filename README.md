@@ -17,6 +17,9 @@ engineering decisions, and trade-offs.
 - Open citations in a reader that highlights supporting text and links to the original PDF page.
 - Use a retrieval inspector without a Gemini key.
 - Attach article IDs, versions, and review metadata to the registered NovaFiber PDFs.
+- Register and sign in as a customer; administrators can manage documents and submitted tickets.
+- Use Gemini tool calling to answer policy questions, request missing details, prepare ticket drafts, or look up tickets.
+- Review and confirm support tickets in chat, track submitted tickets, and let administrators update their statuses.
 
 The repository includes **16 customer-facing policy PDFs** and four internal-only
 examples. The customer corpus covers troubleshooting, equipment, billing/plans,
@@ -30,7 +33,7 @@ and FAQs. Known internal PDFs are rejected during upload.
 | Frontend | HTML, CSS, vanilla JavaScript |
 | Embeddings | `Qwen/Qwen3-Embedding-0.6B`, Sentence Transformers |
 | Vector search | Embedded Qdrant, cosine similarity |
-| Document records | SQLite |
+| Document records | SQLAlchemy ORM + SQLite |
 | Answer generation | Gemini API; configurable model |
 | PDF extraction | pypdf |
 | Tests | pytest, FastAPI TestClient |
@@ -48,8 +51,7 @@ Copy-Item .env.example .env
 ```
 
 Copy the example only for a fresh setup; preserve an existing `.env`.
-Set `GEMINI_API_KEY` to your own key. The sample model is
-`gemini-3.1-flash-lite`; select a model available to your account.
+Set `GEMINI_API_KEY` to your own key. Select Gemini models available to your account and supporting function calling for the support agent.
 Environment variables and `.env` override defaults in `app/config.py`.
 Restart the server after changing them. Never commit a real key.
 
@@ -81,6 +83,8 @@ a single server process.
 - Customer chat: <http://127.0.0.1:8000/>
 - Sign in / register: <http://127.0.0.1:8000/login>
 - Document workspace: <http://127.0.0.1:8000/admin>
+- My tickets: <http://127.0.0.1:8000/tickets>
+- Admin ticket workspace: <http://127.0.0.1:8000/admin/tickets>
 - API docs: <http://127.0.0.1:8000/docs>
 
 The first startup downloads Qwen into `data/models`, so it requires internet,
@@ -101,8 +105,7 @@ Gemini generation still requires internet and is subject to provider pricing,
 quotas, and availability.
 Generation tries `gemini-3.8-flash` first, then `gemini-3.5-flash-lite` once if
 the primary returns HTTP 429, 503, or 504, or the request times out. Set these using
-`GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL` in `.env`. Each model has a 60-second
-timeout and one attempt, with automatic function calling disabled. Both attempts
+`GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL` in `.env`. Each model has a configurable timeout (60 seconds by default) and one attempt, with automatic function execution disabled. Both attempts
 can take about 120 seconds in total. Authentication and invalid-answer errors do
 not trigger fallback. If both models fail, the chat shows the fallback error.
 Errors distinguish client timeouts, Google gateway timeouts, confirmed high demand,
@@ -142,10 +145,10 @@ app/
   main.py                App setup and lifecycle
   config.py              Settings and environment variables
   schemas.py             API request/response models
-  api/                   Document, chat, health, and page routers
-  services/              Extraction, chunking, embeddings, vector storage,
-                         metadata lookup, generation, and RAG coordination
-  repositories/          SQLite documents, users, and shared connections
+  routers/               Auth, document, chat, ticket, health and page routers
+  services/              Extraction, chunking, embeddings, retrieval,
+                         metadata lookup, generation, RAG and agent coordination
+  db/                    SQLAlchemy models/sessions, document/user/ticket CRUD, Qdrant
 frontend/                HTML, CSS, and JavaScript
 knowledge_base/          Fictional policies, PDFs, registry, and sample questions
 scripts/                 Corpus upload, model download, and PDF authoring
@@ -174,9 +177,15 @@ The existing PDFs are included, so this authoring step is not needed to run the 
 | GET | `/api/documents/{id}/chunks/{chunk_id}` | Passage text and highlighting offsets |
 | POST | `/api/retrieve` | Search passages |
 | POST | `/api/chat` | Answer with citations |
+| POST | `/api/support/chat` | Gemini tool selection for RAG and tickets |
 | POST | `/api/auth/register`, `/api/auth/login` | Create a normal account / sign in |
 | GET | `/api/auth/me` | Current user and role |
 | POST | `/api/auth/logout` | Clear authentication cookies |
+| GET | `/api/tickets`, `/api/tickets/{id}` | List/read your submitted tickets |
+| POST | `/api/tickets/drafts`, `/api/tickets/{id}/confirm` | Prepare/confirm a ticket |
+| DELETE | `/api/tickets/{id}/draft` | Cancel an unsubmitted draft |
+| GET | `/api/tickets/admin` | Admin: list submitted tickets |
+| PATCH | `/api/tickets/{id}/status` | Admin: change ticket status |
 
 Retrieval and chat accept `{"question": "How can I troubleshoot slow Wi-Fi?"}`.
 Uploads use multipart field `file`.
@@ -187,7 +196,7 @@ Uploads use multipart field `file`.
 
 Tests use real temporary SQLite/Qdrant storage and lightweight model substitutes.
 They cover routes, upload/retrieve/chat/delete, PDF metadata, basic invalid input,
-duplicate uploads, readiness, citation cards, and authentication/role checks. They do not call live Gemini or
+duplicate uploads, readiness, citation cards, authentication/role checks, migration compatibility, ticket ownership and Gemini tool selection. They do not call live Gemini or
 measure real embedding quality. Sample retrieval questions are in
 `knowledge_base/retrieval_questions.json`; they are evaluation data, not documents
 to upload.
@@ -205,8 +214,7 @@ open source citations, including original files in another tab. Both roles must
 sign in. Logout clears the browser cookies; a copied JWT remains valid until
 expiry. Refresh tokens, server-side revocation, password resets, and login rate
 limiting are not implemented. Use HTTPS and `COOKIE_SECURE=true` before hosting.
-Extraction needs selectable text; OCR, conversation memory, live outages, and
-customer account access are not implemented.
+Extraction needs selectable text; OCR, live outages, real account/billing access and persistent conversation history are not implemented. Recent chat messages are kept only in the active browser session and reset when the page reloads.
 
 One lock serializes local RAG operations; uploads can delay searches. Basic cleanup
 marks failed uploads, but there is no startup recovery, queue, or retry/backoff system.
@@ -214,6 +222,27 @@ Changing chunk/embedding model settings requires re-ingestion to update
 existing vectors. Stop the app before backing up `data/uploads`,
 `data/app.sqlite3`, and `data/qdrant` together.
 
-Planned work includes measured retrieval improvements and
-customer-authorized support ticket creation and tracking. These features are not
-implemented yet.
+Planned work includes retrieval evaluation, production hardening, and PostgreSQL deployment.
+Abandoned ticket drafts are not automatically expired in this local MVP.
+
+## Try the ticket workflow
+
+1. Sign in and ask Nova to create a support ticket for an issue.
+2. If needed, answer the follow-up question.
+3. Review the draft, then click **Submit ticket** (or cancel it).
+4. Open **My tickets** or ask Nova to track your ticket using its ID.
+5. In a separate admin session, open **Support tickets** and update its status.
+
+The chatbot is a simulation: ticket submission saves an actual database record,
+but does not contact a real ISP or dispatch a technician. The support agent makes
+a tool-selection request and, for policy questions, a separate grounded Gemini
+request. The original RAG-only API remains available.
+
+## Relational database
+
+The SQLAlchemy engine and session factory live in `app/db/database.py`. ORM models
+retain the original SQLite table names and data formats so existing documents and
+users remain readable. The default URL still points to `data/app.sqlite3`.
+Use `DATABASE_URL` for another database; PostgreSQL will need a driver (e.g.
+`psycopg[binary]`) and a separate data migration. Changing the URL does not migrate
+existing data. Back up the database and Qdrant/uploads together before upgrading.

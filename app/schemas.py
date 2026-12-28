@@ -1,5 +1,5 @@
-from pydantic import BaseModel, Field, field_validator
-from typing import Any
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from typing import Any, Literal
 
 
 class QuestionRequest(BaseModel):
@@ -60,3 +60,60 @@ class Document(BaseModel):
 class UploadResponse(BaseModel):
     document: Document
     duplicate: bool
+
+
+class LoginRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=128)
+
+
+class RegisterRequest(LoginRequest):
+    password: str = Field(min_length=8, max_length=128)
+
+
+class UserResponse(BaseModel):
+    user_id: str
+    email: str
+    role: str
+    created_at: str
+
+
+class TicketDraftRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    subject: str = Field(min_length=3, max_length=120)
+    description: str = Field(min_length=5, max_length=2000)
+
+    @field_validator("subject", "description", mode="before")
+    @classmethod
+    def strip_text(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+
+class TicketResponse(BaseModel):
+    ticket_id: str
+    user_id: str
+    subject: str
+    description: str
+    status: Literal["draft", "open", "in_progress", "resolved"]
+    created_at: str
+    updated_at: str
+
+
+class TicketStatusUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    status: Literal["open", "in_progress", "resolved"]
+
+
+class ChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    text: str = Field(min_length=1, max_length=2000)
+
+
+class AgentRequest(QuestionRequest):
+    history: list[ChatMessage] = Field(default_factory=list, max_length=12)
+
+
+class AgentResponse(ChatResponse):
+    ticket_draft: TicketResponse | None = None
+    tickets: list[TicketResponse] = Field(default_factory=list)

@@ -4,7 +4,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
 
-from app.api.dependencies import get_current_user, require_admin
+from app.routers.dependencies import get_current_user, require_admin
 from app.config import ROOT
 
 router = APIRouter(include_in_schema=False)
@@ -40,3 +40,13 @@ def admin(request: Request):
 @router.get("/sources/{document_id}/{chunk_id}")
 def source_reader(document_id: UUID, chunk_id: UUID, request: Request):
     return protected_page(request, "source.html")
+
+
+@router.get("/tickets")
+def customer_tickets(request: Request):
+    return protected_page(request, "tickets.html")
+
+
+@router.get("/admin/tickets")
+def admin_tickets(request: Request):
+    return protected_page(request, "tickets.html", admin=True)

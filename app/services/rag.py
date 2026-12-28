@@ -8,17 +8,18 @@ from uuid import uuid4
 
 from qdrant_client import models
 
-from app.repositories.documents import DocumentRepository
+from app.db.documents import DocumentRepository
 from app.services.chunking import chunk_pages
 from app.services.extraction import DocumentError, extract
 from app.services.generation import GenerationError
 from app.services.knowledge_registry import KnowledgeRegistry
-from app.services.vector_store import VectorStore
+from app.services.retrieval import retrieve_passages
+from app.db.vector_store import VectorStore
 
 
 class RagService:
     """Coordinate document ingestion and question answering."""
-    def __init__(self, settings, embeddings, generator):
+    def __init__(self, settings, database, embeddings, generator):
         self.settings = settings
         self.embeddings = embeddings
         self.generator = generator
@@ -26,7 +27,7 @@ class RagService:
         self.lock = threading.RLock()
         self.upload_dir = settings.data_dir / "uploads"
         self.upload_dir.mkdir(parents=True, exist_ok=True)
-        self.repo = DocumentRepository(settings.data_dir / "app.sqlite3")
+        self.repo = DocumentRepository(database)
         self.store = VectorStore(settings.qdrant_path, settings.qdrant_collection, embeddings.dimension)
         self.registry = KnowledgeRegistry()
         self.ready = False
@@ -137,21 +138,8 @@ class RagService:
             document_ids = self.searchable_document_ids(self.repo.all())
             if not document_ids:
                 return []
-            vector = self.embeddings.encode([question], query=True)[0]
-            points = self.store.search(vector, self.settings.retrieval_top_k, document_ids)
-            passages = []
-            for index, point in enumerate(points):
-                p = point.payload
-                passages.append({
-                    "source_id": f"S{index + 1}", "document_id": p["document_id"],
-                    "filename": p["filename"], "page_number": p["page_number"],
-                    "chunk_index": p["chunk_index"], "chunk_id": str(point.id),
-                    "excerpt": p["text"], "text": p["text"], "metadata": p.get("metadata", {}),
-                    "char_start": p.get("char_start"), "char_end": p.get("char_end"),
-                    "score": float(point.score),
-                    "source_url": self.source_url(p["document_id"], p["page_number"]),
-                    "passage_url": f"/sources/{p['document_id']}/{point.id}#passage"})
-            return passages
+            return retrieve_passages(question, self.embeddings, self.store,
+                                     self.settings.retrieval_top_k, document_ids, self.source_url)
 
     def passage(self, document_id, chunk_id):
         """Locate a stored passage in its original page text."""
