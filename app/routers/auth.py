@@ -1,5 +1,5 @@
 from secrets import token_urlsafe
-from sqlite3 import IntegrityError
+from sqlalchemy.exc import IntegrityError
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from app.schemas import LoginRequest, RegisterRequest, UserResponse

@@ -30,7 +30,7 @@ and FAQs. Known internal PDFs are rejected during upload.
 | Frontend | HTML, CSS, vanilla JavaScript |
 | Embeddings | `Qwen/Qwen3-Embedding-0.6B`, Sentence Transformers |
 | Vector search | Embedded Qdrant, cosine similarity |
-| Document records | SQLite |
+| Document records | SQLAlchemy ORM + SQLite |
 | Answer generation | Gemini API; configurable model |
 | PDF extraction | pypdf |
 | Tests | pytest, FastAPI TestClient |
@@ -145,7 +145,7 @@ app/
   routers/                   Document, chat, health, and page routers
   services/              Extraction, chunking, embeddings, retrieval,
                          metadata lookup, generation, and RAG coordination
-  db/          SQLite documents, users, and shared connections
+  db/                    SQLAlchemy models/sessions, CRUD, and Qdrant
 frontend/                HTML, CSS, and JavaScript
 knowledge_base/          Fictional policies, PDFs, registry, and sample questions
 scripts/                 Corpus upload, model download, and PDF authoring
@@ -217,3 +217,12 @@ existing vectors. Stop the app before backing up `data/uploads`,
 Planned work includes measured retrieval improvements and
 customer-authorized support ticket creation and tracking. These features are not
 implemented yet.
+
+## Relational database
+
+The SQLAlchemy engine and session factory live in `app/db/database.py`. ORM models
+retain the original SQLite table names and data formats so existing documents and
+users remain readable. The default URL still points to `data/app.sqlite3`.
+Use `DATABASE_URL` for another database; PostgreSQL will need a driver (e.g.
+`psycopg[binary]`) and a separate data migration. Changing the URL does not migrate
+existing data. Back up the database and Qdrant/uploads together before upgrading.

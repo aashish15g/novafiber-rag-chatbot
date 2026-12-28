@@ -66,7 +66,7 @@ these boundaries before describing future features in an interview.
 
 ## Authentication and roles
 
-`db/users.py` stores users in the existing SQLite database. Passwords
+`db/users.py` stores users through SQLAlchemy in the existing SQLite database. Passwords
 are hashed with Argon2. `services/auth.py` contains four functions: hash a password,
 verify a password, create an access token, and verify an access token.
 
@@ -107,7 +107,7 @@ but it does not independently prove every generated claim is supported.
 ### SQLite and Qdrant
 
 I use Qdrant to store and retrieve embeddings alongside chunk text and metadata.
-SQLite stores structured document records: filenames, upload statuses, file hashes,
+SQLAlchemy manages structured document records in SQLite: filenames, upload statuses, file hashes,
 storage paths, and chunk counts. Separating these responsibilities keeps vector
 search separate from document management. The two stores do not share a transaction;
 the local service uses one lock and basic failure cleanup to keep the workflow simple.
@@ -143,3 +143,12 @@ and provides source links; it cannot access customer accounts or live outages.
 
 My longer-term goal is to add agentic AI features for customer-authorized support
 ticket creation and ticket tracking. Those ticket features are planned, not implemented.
+
+## Relational database
+
+The SQLAlchemy engine and session factory live in `app/db/database.py`. ORM models
+retain the original SQLite table names and data formats so existing documents and
+users remain readable. The default URL still points to `data/app.sqlite3`.
+Use `DATABASE_URL` for another database; PostgreSQL will need a driver (e.g.
+`psycopg[binary]`) and a separate data migration. Changing the URL does not migrate
+existing data. Back up the database and Qdrant/uploads together before upgrading.

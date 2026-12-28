@@ -1,59 +1,62 @@
 import json
-from pathlib import Path
 
-from app.db.database import connect
+from sqlalchemy import select
+
+from app.db.models import Document
 
 
 class DocumentRepository:
-    """Store document records in SQLite."""
+    """Manage document records through SQLAlchemy sessions."""
 
-    def __init__(self, path: Path):
-        self.path = path
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with connect(self.path) as db:
-            db.execute("""CREATE TABLE IF NOT EXISTS documents (
-                document_id TEXT PRIMARY KEY, filename TEXT NOT NULL,
-                storage_path TEXT NOT NULL, file_sha256 TEXT NOT NULL,
-                uploaded_at TEXT NOT NULL, status TEXT NOT NULL,
-                chunk_count INTEGER NOT NULL DEFAULT 0, error TEXT,
-                metadata_json TEXT NOT NULL DEFAULT '{}'
-            )""")
-            db.execute("CREATE INDEX IF NOT EXISTS documents_hash ON documents(file_sha256)")
+    def __init__(self, database):
+        self.Session = database.Session
 
     @staticmethod
-    def record(row):
-        if row is None:
+    def record(document):
+        if document is None:
             return None
-        record = dict(row)
-        record["metadata"] = json.loads(record.pop("metadata_json"))
-        return record
+        return {
+            "document_id": document.document_id,
+            "filename": document.filename,
+            "storage_path": document.storage_path,
+            "file_sha256": document.file_sha256,
+            "uploaded_at": document.uploaded_at,
+            "status": document.status,
+            "chunk_count": document.chunk_count,
+            "error": document.error,
+            "metadata": json.loads(document.metadata_json),
+        }
 
     def all(self) -> list[dict]:
-        with connect(self.path) as db:
-            return [self.record(row) for row in db.execute("SELECT * FROM documents ORDER BY uploaded_at DESC")]
+        with self.Session() as db:
+            return [self.record(doc) for doc in db.scalars(
+                select(Document).order_by(Document.uploaded_at.desc()))]
 
     def get(self, document_id: str) -> dict | None:
-        with connect(self.path) as db:
-            row = db.execute("SELECT * FROM documents WHERE document_id = ?", (document_id,)).fetchone()
-            return self.record(row)
+        with self.Session() as db:
+            return self.record(db.get(Document, document_id))
 
     def duplicate(self, digest: str) -> dict | None:
-        with connect(self.path) as db:
-            row = db.execute("SELECT * FROM documents WHERE file_sha256 = ? AND status = 'ready'", (digest,)).fetchone()
-            return self.record(row)
+        with self.Session() as db:
+            document = db.scalars(select(Document).where(
+                Document.file_sha256 == digest, Document.status == "ready")).first()
+            return self.record(document)
 
     def insert(self, record: dict):
-        with connect(self.path) as db:
-            db.execute("""INSERT INTO documents
-                (document_id, filename, storage_path, file_sha256, uploaded_at, status, metadata_json)
-                VALUES (:document_id, :filename, :storage_path, :file_sha256, :uploaded_at, :status, :metadata_json)""",
-                       {**record, "metadata_json": json.dumps(record.get("metadata", {}))})
+        fields = {key: value for key, value in record.items() if key != "metadata"}
+        with self.Session.begin() as db:
+            db.add(Document(**fields, metadata_json=json.dumps(record.get("metadata", {}))))
 
     def update(self, document_id: str, status: str, count: int = 0, error: str | None = None):
-        with connect(self.path) as db:
-            db.execute("UPDATE documents SET status = ?, chunk_count = ?, error = ? WHERE document_id = ?",
-                       (status, count, error, document_id))
+        with self.Session.begin() as db:
+            document = db.get(Document, document_id)
+            if document:
+                document.status = status
+                document.chunk_count = count
+                document.error = error
 
     def delete(self, document_id: str):
-        with connect(self.path) as db:
-            db.execute("DELETE FROM documents WHERE document_id = ?", (document_id,))
+        with self.Session.begin() as db:
+            document = db.get(Document, document_id)
+            if document:
+                db.delete(document)

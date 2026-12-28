@@ -19,7 +19,7 @@ from app.db.vector_store import VectorStore
 
 class RagService:
     """Coordinate document ingestion and question answering."""
-    def __init__(self, settings, embeddings, generator):
+    def __init__(self, settings, database, embeddings, generator):
         self.settings = settings
         self.embeddings = embeddings
         self.generator = generator
@@ -27,7 +27,7 @@ class RagService:
         self.lock = threading.RLock()
         self.upload_dir = settings.data_dir / "uploads"
         self.upload_dir.mkdir(parents=True, exist_ok=True)
-        self.repo = DocumentRepository(settings.data_dir / "app.sqlite3")
+        self.repo = DocumentRepository(database)
         self.store = VectorStore(settings.qdrant_path, settings.qdrant_collection, embeddings.dimension)
         self.registry = KnowledgeRegistry()
         self.ready = False

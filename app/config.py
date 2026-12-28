@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
     data_dir: Path = ROOT / "data"
+    database_url: str | None = None
     qdrant_path: Path | None = None
     qdrant_collection: str = "customer_policies_qwen3_1024_v1"
     embedding_model: str = "Qwen/Qwen3-Embedding-0.6B"
@@ -35,6 +36,12 @@ class Settings(BaseSettings):
             raise ValueError("Chunk overlap must be smaller than chunk size.")
         if not self.data_dir.is_absolute():
             self.data_dir = ROOT / self.data_dir
+        if not self.database_url:
+            self.database_url = f"sqlite:///{(self.data_dir / 'app.sqlite3').as_posix()}"
+        elif self.database_url.startswith("sqlite:///"):
+            db_path = Path(self.database_url.removeprefix("sqlite:///"))
+            if str(db_path) != ":memory:" and not db_path.is_absolute():
+                self.database_url = f"sqlite:///{(ROOT / db_path).as_posix()}"
         if self.qdrant_path is None:
             self.qdrant_path = self.data_dir / "qdrant"
         elif not self.qdrant_path.is_absolute():
